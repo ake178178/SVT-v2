@@ -1,0 +1,92 @@
+name: Daily SVT News Processing
+
+on:
+  schedule:
+    # 每天 12:30 UTC (对应 Stockholm 13:30, 夏令时 14:30)
+    # Cron 格式: 分钟 小时 日 月 星期
+    # 注意: GitHub Actions 使用 UTC 时间
+    - cron: '30 11 * * *'  # 每天 11:30 UTC = 12:30 Stockholm (标准时间) 或 13:30 (夏令时)
+  workflow_dispatch:  # 允许手动触发
+
+jobs:
+  process-news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15  # 设置超时时间
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+          cache: 'pip'
+      
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          # 安装 svtplay-dl
+          sudo curl -L https://svtplay-dl.se/download/latest/svtplay-dl -o /usr/local/bin/svtplay-dl
+          sudo chmod a+rx /usr/local/bin/svtplay-dl
+          # 验证安装
+          svtplay-dl --version
+      
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+      
+      - name: Configure environment
+        env:
+          USE_CLAUDE: ${{ secrets.USE_CLAUDE || 'true' }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          WECHAT_WEBHOOK_URL: ${{ secrets.WECHAT_WEBHOOK_URL }}
+          TIMEZONE: ${{ secrets.TIMEZONE || 'Europe/Stockholm' }}
+          DAILY_SEND_HOUR: ${{ secrets.DAILY_SEND_HOUR || '12' }}
+          DAILY_SEND_MINUTE: ${{ secrets.DAILY_SEND_MINUTE || '30' }}
+          SVT_RAPPORT_URL: ${{ secrets.SVT_RAPPORT_URL || 'https://www.svtplay.se/video/eaky2q2/rapport' }}
+        run: |
+          echo "USE_CLAUDE=${USE_CLAUDE}" >> .env
+          echo "ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}" >> .env
+          echo "WECHAT_WEBHOOK_URL=${WECHAT_WEBHOOK_URL}" >> .env
+          echo "TIMEZONE=${TIMEZONE}" >> .env
+          echo "DAILY_SEND_HOUR=${DAILY_SEND_HOUR}" >> .env
+          echo "DAILY_SEND_MINUTE=${DAILY_SEND_MINUTE}" >> .env
+          echo "SVT_RAPPORT_URL=${SVT_RAPPORT_URL}" >> .env
+      
+      - name: Run news processing
+        run: |
+          python -m svt_assistant run-once
+      
+      - name: Upload summary artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: summary-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            data/summaries/*.json
+            data/subtitles/*.srt
+          retention-days: 30
+          if-no-files-found: ignore
+      
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ github.run_number }}-${{ github.run_attempt }}
+          path: data/app.log
+          retention-days: 7
+          if-no-files-found: ignore
+      
+      - name: Commit and push summary (optional)
+        if: success()
+        permissions:
+          contents: write
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add data/summaries/*.json data/subtitles/*.srt || true
+          git diff --staged --quiet || git commit -m "Auto: Update summary for $(date +%Y-%m-%d)"
+          git push || exit 0
+
