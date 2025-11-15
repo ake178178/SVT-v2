@@ -2,10 +2,10 @@ name: Daily SVT News Processing
 
 on:
   schedule:
-    # 每天 10:13 Stockholm 时间
+    # 每天 10:17 Stockholm 时间
     # Cron 格式: 分钟 小时 日 月 星期
     # 注意: GitHub Actions 使用 UTC 时间
-    - cron: '13 9 * * *'  # 每天 09:13 UTC = 10:13 Stockholm (标准时间) 或 11:13 (夏令时)
+    - cron: '17 9 * * *'  # 每天 09:17 UTC = 10:17 Stockholm (标准时间) 或 11:17 (夏令时)
   workflow_dispatch:  # 允许手动触发
 
 jobs:
