@@ -28,6 +28,8 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
+          # 安装 Python yaml 库（svtplay-dl 需要）
+          sudo apt-get install -y python3-pip python3-yaml
           # 安装 svtplay-dl
           sudo curl -L https://svtplay-dl.se/download/latest/svtplay-dl -o /usr/local/bin/svtplay-dl
           sudo chmod a+rx /usr/local/bin/svtplay-dl
@@ -37,6 +39,8 @@ jobs:
       - name: Install Python dependencies
         run: |
           pip install --upgrade pip
+          # 确保安装 yaml 支持
+          pip install pyyaml
           pip install -r requirements.txt
       
       - name: Configure environment
