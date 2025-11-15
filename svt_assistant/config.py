@@ -11,10 +11,18 @@ env_path = project_root / ".env"
 load_dotenv(env_path)
 
 # Streamlit Cloud: 从 Streamlit secrets 加载配置
+# 只在真正的 Streamlit 运行时环境中加载（避免在 CLI 或 GitHub Actions 中触发）
 try:
     import streamlit as st
-    if hasattr(st, 'secrets'):
-        # 从 Streamlit secrets 读取配置
+    # 捕获所有可能的 Streamlit 异常，包括 StreamlitSecretNotFoundError
+    try:
+        from streamlit.errors import StreamlitSecretNotFoundError
+    except ImportError:
+        # 旧版本的 streamlit 可能没有这个异常类
+        StreamlitSecretNotFoundError = Exception
+    
+    # 尝试访问 secrets，如果不在 Streamlit 环境中会抛出异常
+    try:
         secrets = st.secrets
         # Streamlit secrets 是类似字典的对象
         secret_mapping = {
@@ -31,12 +39,19 @@ try:
         }
         for secret_key, env_key in secret_mapping.items():
             try:
-                if secret_key in secrets:
-                    os.environ[env_key] = str(secrets[secret_key])
-            except (AttributeError, KeyError):
+                # 使用 getattr 而不是 in 操作符，避免触发 secrets 解析
+                if hasattr(secrets, secret_key):
+                    value = getattr(secrets, secret_key, None)
+                    if value is not None:
+                        os.environ[env_key] = str(value)
+            except (AttributeError, KeyError, Exception):
                 pass
-except (ImportError, RuntimeError):
-    # 不在 Streamlit 环境中，忽略
+    except (StreamlitSecretNotFoundError, RuntimeError, AttributeError, Exception):
+        # 如果不在 Streamlit 运行时环境中，忽略所有异常
+        # 这包括 StreamlitSecretNotFoundError 和其他运行时错误
+        pass
+except (ImportError, RuntimeError, AttributeError):
+    # streamlit 模块不存在或无法导入，忽略
     pass
 
 
