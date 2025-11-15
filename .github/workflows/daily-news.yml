@@ -33,13 +33,15 @@ jobs:
       
       - name: Install Python dependencies
         run: |
-          pip install --upgrade pip
+          python3 -m pip install --upgrade pip
+          # 先安装 yaml 支持（svtplay-dl 需要）
+          python3 -m pip install pyyaml
           # 安装 svtplay-dl 及其依赖
-          pip install svtplay-dl
-          # 确保安装 yaml 支持
-          pip install pyyaml
-          pip install -r requirements.txt
+          python3 -m pip install svtplay-dl
+          # 安装项目依赖
+          python3 -m pip install -r requirements.txt
           # 验证安装
+          python3 -c "import yaml; print('✓ yaml 模块可用')"
           svtplay-dl --version
       
       - name: Configure environment
@@ -76,9 +78,11 @@ jobs:
       - name: Verify installation
         run: |
           echo "验证安装..."
-          python --version
+          python3 --version
+          python3 -c "import yaml; print('✓ yaml 模块可用')"
+          python3 -c "import svtplay_dl; print('✓ svtplay-dl 模块可用')"
           svtplay-dl --version
-          python -c "import svt_assistant; print('✓ 模块导入成功')"
+          python3 -c "import svt_assistant; print('✓ svt_assistant 模块导入成功')"
       
       - name: Run news processing
         run: |
