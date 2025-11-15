@@ -47,16 +47,37 @@ jobs:
           DAILY_SEND_MINUTE: ${{ secrets.DAILY_SEND_MINUTE || '30' }}
           SVT_RAPPORT_URL: ${{ secrets.SVT_RAPPORT_URL || 'https://www.svtplay.se/video/eaky2q2/rapport' }}
         run: |
-          echo "USE_CLAUDE=${USE_CLAUDE}" >> .env
+          # 检查必需的 Secrets
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "❌ 错误: ANTHROPIC_API_KEY 未设置"
+            exit 1
+          fi
+          if [ -z "$WECHAT_WEBHOOK_URL" ]; then
+            echo "❌ 错误: WECHAT_WEBHOOK_URL 未设置"
+            exit 1
+          fi
+          
+          # 创建 .env 文件
+          echo "USE_CLAUDE=${USE_CLAUDE}" > .env
           echo "ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}" >> .env
           echo "WECHAT_WEBHOOK_URL=${WECHAT_WEBHOOK_URL}" >> .env
           echo "TIMEZONE=${TIMEZONE}" >> .env
           echo "DAILY_SEND_HOUR=${DAILY_SEND_HOUR}" >> .env
           echo "DAILY_SEND_MINUTE=${DAILY_SEND_MINUTE}" >> .env
           echo "SVT_RAPPORT_URL=${SVT_RAPPORT_URL}" >> .env
+          
+          echo "✓ 环境配置完成"
+      
+      - name: Verify installation
+        run: |
+          echo "验证安装..."
+          python --version
+          svtplay-dl --version
+          python -c "import svt_assistant; print('✓ 模块导入成功')"
       
       - name: Run news processing
         run: |
+          echo "开始处理新闻..."
           python -m svt_assistant run-once
       
       - name: Upload summary artifact
