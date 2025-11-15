@@ -125,8 +125,9 @@ class SVTClient:
             
             # Create temporary directory for svtplay-dl output
             with tempfile.TemporaryDirectory() as tmpdir:
+                # Use python3 -m svtplay_dl to ensure correct Python environment
                 cmd = [
-                    "svtplay-dl",
+                    "python3", "-m", "svtplay_dl",
                     "-S",  # Download subtitles
                     "--force-subtitle",  # Only subtitles, no video
                     "--output", tmpdir,
@@ -169,7 +170,7 @@ class SVTClient:
             logger.error("Subtitle download timed out")
             return None
         except FileNotFoundError:
-            logger.error("svtplay-dl not found. Please install it: brew install svtplay-dl")
+            logger.error("svtplay-dl not found. Please install it: pip install svtplay-dl")
             return None
         except Exception as e:
             logger.error(f"Error downloading subtitles: {e}")
