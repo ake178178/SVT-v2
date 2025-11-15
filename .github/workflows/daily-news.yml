@@ -12,6 +12,8 @@ jobs:
   process-news:
     runs-on: ubuntu-latest
     timeout-minutes: 15  # 设置超时时间
+    permissions:
+      contents: write  # 允许提交文件到仓库
     
     steps:
       - name: Checkout code
@@ -102,8 +104,6 @@ jobs:
       
       - name: Commit and push summary (optional)
         if: success()
-        permissions:
-          contents: write
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
