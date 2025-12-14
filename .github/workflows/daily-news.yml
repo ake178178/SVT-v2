@@ -46,8 +46,13 @@ jobs:
       
       - name: Configure environment
         env:
-          USE_CLAUDE: ${{ secrets.USE_CLAUDE || 'true' }}
+          USE_DEEPSEEK: ${{ secrets.USE_DEEPSEEK || 'true' }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_MODEL: ${{ secrets.DEEPSEEK_MODEL || 'deepseek-chat' }}
+          DEEPSEEK_BASE_URL: ${{ secrets.DEEPSEEK_BASE_URL || 'https://api.deepseek.com' }}
+          USE_CLAUDE: ${{ secrets.USE_CLAUDE || 'false' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           WECHAT_WEBHOOK_URL: ${{ secrets.WECHAT_WEBHOOK_URL }}
           TIMEZONE: ${{ secrets.TIMEZONE || 'Europe/Stockholm' }}
           DAILY_SEND_HOUR: ${{ secrets.DAILY_SEND_HOUR || '12' }}
@@ -55,18 +60,36 @@ jobs:
           SVT_RAPPORT_URL: ${{ secrets.SVT_RAPPORT_URL || 'https://www.svtplay.se/video/eaky2q2/rapport' }}
         run: |
           # 检查必需的 Secrets
-          if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "❌ 错误: ANTHROPIC_API_KEY 未设置"
-            exit 1
+          if [ "$USE_DEEPSEEK" = "true" ]; then
+            if [ -z "$DEEPSEEK_API_KEY" ]; then
+              echo "❌ 错误: DEEPSEEK_API_KEY 未设置（USE_DEEPSEEK=true）"
+              exit 1
+            fi
+          elif [ "$USE_CLAUDE" = "true" ]; then
+            if [ -z "$ANTHROPIC_API_KEY" ]; then
+              echo "❌ 错误: ANTHROPIC_API_KEY 未设置（USE_CLAUDE=true）"
+              exit 1
+            fi
+          else
+            if [ -z "$OPENAI_API_KEY" ]; then
+              echo "❌ 错误: OPENAI_API_KEY 未设置"
+              exit 1
+            fi
           fi
+          
           if [ -z "$WECHAT_WEBHOOK_URL" ]; then
             echo "❌ 错误: WECHAT_WEBHOOK_URL 未设置"
             exit 1
           fi
           
           # 创建 .env 文件
-          echo "USE_CLAUDE=${USE_CLAUDE}" > .env
+          echo "USE_DEEPSEEK=${USE_DEEPSEEK}" > .env
+          echo "DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}" >> .env
+          echo "DEEPSEEK_MODEL=${DEEPSEEK_MODEL}" >> .env
+          echo "DEEPSEEK_BASE_URL=${DEEPSEEK_BASE_URL}" >> .env
+          echo "USE_CLAUDE=${USE_CLAUDE}" >> .env
           echo "ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}" >> .env
+          echo "OPENAI_API_KEY=${OPENAI_API_KEY}" >> .env
           echo "WECHAT_WEBHOOK_URL=${WECHAT_WEBHOOK_URL}" >> .env
           echo "TIMEZONE=${TIMEZONE}" >> .env
           echo "DAILY_SEND_HOUR=${DAILY_SEND_HOUR}" >> .env
@@ -74,6 +97,8 @@ jobs:
           echo "SVT_RAPPORT_URL=${SVT_RAPPORT_URL}" >> .env
           
           echo "✓ 环境配置完成"
+          echo "  - USE_DEEPSEEK: ${USE_DEEPSEEK}"
+          echo "  - USE_CLAUDE: ${USE_CLAUDE}"
       
       - name: Verify installation
         run: |

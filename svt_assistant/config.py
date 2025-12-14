@@ -27,10 +27,14 @@ try:
         # Streamlit secrets 是类似字典的对象
         secret_mapping = {
             'use_claude': 'USE_CLAUDE',
+            'use_deepseek': 'USE_DEEPSEEK',
             'anthropic_api_key': 'ANTHROPIC_API_KEY',
             'anthropic_model': 'ANTHROPIC_MODEL',
             'openai_api_key': 'OPENAI_API_KEY',
             'openai_model': 'OPENAI_MODEL',
+            'deepseek_api_key': 'DEEPSEEK_API_KEY',
+            'deepseek_model': 'DEEPSEEK_MODEL',
+            'deepseek_base_url': 'DEEPSEEK_BASE_URL',
             'wechat_webhook_url': 'WECHAT_WEBHOOK_URL',
             'timezone': 'TIMEZONE',
             'daily_send_hour': 'DAILY_SEND_HOUR',
@@ -58,12 +62,18 @@ except (ImportError, RuntimeError, AttributeError):
 class Config:
     """Application configuration loaded from environment variables."""
     
-    # AI API (支持 OpenAI 和 Claude)
+    # AI API (支持 OpenAI、Claude 和 DeepSeek)
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
     ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", "")
     ANTHROPIC_MODEL: str = os.getenv("ANTHROPIC_MODEL", "claude-3-opus-20240229")
     USE_CLAUDE: bool = os.getenv("USE_CLAUDE", "false").lower() == "true"
+    
+    # DeepSeek API (兼容 OpenAI 格式)
+    DEEPSEEK_API_KEY: str = os.getenv("DEEPSEEK_API_KEY", "")
+    DEEPSEEK_MODEL: str = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
+    DEEPSEEK_BASE_URL: str = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
+    USE_DEEPSEEK: bool = os.getenv("USE_DEEPSEEK", "false").lower() == "true"
     
     # WeChat Webhook
     WECHAT_WEBHOOK_URL: str = os.getenv("WECHAT_WEBHOOK_URL", "")
@@ -87,12 +97,15 @@ class Config:
         """Validate that required configuration is present."""
         errors = []
         
-        if cls.USE_CLAUDE:
+        if cls.USE_DEEPSEEK:
+            if not cls.DEEPSEEK_API_KEY:
+                errors.append("DEEPSEEK_API_KEY is required when USE_DEEPSEEK=true")
+        elif cls.USE_CLAUDE:
             if not cls.ANTHROPIC_API_KEY:
                 errors.append("ANTHROPIC_API_KEY is required when USE_CLAUDE=true")
         else:
             if not cls.OPENAI_API_KEY:
-                errors.append("OPENAI_API_KEY is required when USE_CLAUDE=false")
+                errors.append("OPENAI_API_KEY is required when USE_CLAUDE=false and USE_DEEPSEEK=false")
         
         if not cls.WECHAT_WEBHOOK_URL:
             errors.append("WECHAT_WEBHOOK_URL is required")

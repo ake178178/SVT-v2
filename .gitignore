@@ -41,6 +41,10 @@ ENV/
 data/
 *.log
 
+# Temporary subtitle files
+*.srt
+!data/subtitles/*.srt
+
 # Testing
 .pytest_cache/
 .coverage

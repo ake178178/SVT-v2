@@ -1,5 +1,5 @@
 """AI-based summarizer for creating bilingual Swedish-Chinese summaries.
-Supports both OpenAI and Claude (Anthropic) APIs."""
+Supports OpenAI, Claude (Anthropic), and DeepSeek APIs."""
 
 import json
 import logging
@@ -12,17 +12,26 @@ from .config import config
 logger = logging.getLogger(__name__)
 
 # 根据配置选择 API
-if config.USE_CLAUDE:
+if config.USE_DEEPSEEK:
+    from openai import OpenAI
+elif config.USE_CLAUDE:
     from anthropic import Anthropic
 else:
     from openai import OpenAI
 
 
 class Summarizer:
-    """Summarizer using AI API (OpenAI or Claude) to create bilingual summaries."""
+    """Summarizer using AI API (OpenAI, Claude, or DeepSeek) to create bilingual summaries."""
     
     def __init__(self):
-        if config.USE_CLAUDE:
+        if config.USE_DEEPSEEK:
+            self.client = OpenAI(
+                api_key=config.DEEPSEEK_API_KEY,
+                base_url=config.DEEPSEEK_BASE_URL
+            )
+            self.model = config.DEEPSEEK_MODEL
+            self.api_type = "deepseek"
+        elif config.USE_CLAUDE:
             self.client = Anthropic(api_key=config.ANTHROPIC_API_KEY)
             self.model = config.ANTHROPIC_MODEL
             self.api_type = "claude"
@@ -62,7 +71,9 @@ class Summarizer:
                 )
                 content = response.content[0].text
             else:
-                logger.info("Calling OpenAI API for summarization...")
+                # OpenAI 和 DeepSeek 使用相同的 API 格式
+                api_name = "DeepSeek" if self.api_type == "deepseek" else "OpenAI"
+                logger.info(f"Calling {api_name} API for summarization...")
                 response = self.client.chat.completions.create(
                     model=self.model,
                     messages=[

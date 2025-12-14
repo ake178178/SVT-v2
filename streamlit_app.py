@@ -33,7 +33,10 @@ with st.sidebar:
     st.header("⚙️ 配置状态")
     
     # API 配置
-    if config.USE_CLAUDE:
+    if config.USE_DEEPSEEK:
+        st.success("✅ 使用 DeepSeek API")
+        st.caption(f"模型: {config.DEEPSEEK_MODEL}")
+    elif config.USE_CLAUDE:
         st.success("✅ 使用 Claude API")
         st.caption(f"模型: {config.ANTHROPIC_MODEL}")
     else:
@@ -216,8 +219,10 @@ with tab4:
     
     ```toml
     [secrets]
-    USE_CLAUDE = "true"
-    ANTHROPIC_API_KEY = "your-api-key"
+    USE_DEEPSEEK = "true"
+    DEEPSEEK_API_KEY = "your-api-key"
+    DEEPSEEK_MODEL = "deepseek-chat"
+    DEEPSEEK_BASE_URL = "https://api.deepseek.com"
     WECHAT_WEBHOOK_URL = "your-webhook-url"
     TIMEZONE = "Europe/Stockholm"
     DAILY_SEND_HOUR = "12"
@@ -228,9 +233,11 @@ with tab4:
     """)
     
     st.json({
+        "USE_DEEPSEEK": config.USE_DEEPSEEK,
         "USE_CLAUDE": config.USE_CLAUDE,
+        "DEEPSEEK_MODEL": config.DEEPSEEK_MODEL if config.USE_DEEPSEEK else None,
         "ANTHROPIC_MODEL": config.ANTHROPIC_MODEL if config.USE_CLAUDE else None,
-        "OPENAI_MODEL": config.OPENAI_MODEL if not config.USE_CLAUDE else None,
+        "OPENAI_MODEL": config.OPENAI_MODEL if not config.USE_CLAUDE and not config.USE_DEEPSEEK else None,
         "TIMEZONE": config.TIMEZONE,
         "DAILY_SEND_HOUR": config.DAILY_SEND_HOUR,
         "DAILY_SEND_MINUTE": config.DAILY_SEND_MINUTE,
